@@ -13,18 +13,27 @@ describe("sol_peek_play", () => {
 
   const provider = anchor.AnchorProvider.env();
   const idl = JSON.parse(fs.readFileSync('target/idl/sol_peek_play.json', 'utf-8'));
-  const programId = "H9F4Bvwjc8MsnGNNvpMiuU6aYkMdhUBMEagn4gXpUDxD";
+  const programId = "7jSE1BaHsX2x1bJqcER6wyasfx77P8xsGC3FbX1HU3LA";
   const program = new Program(idl, programId, provider) as Program<SolPeekPlay>;
-  const secretKey = bs58.default.decode(process.env.PRIVATE_KEY);
-  const addr2 = anchor.web3.Keypair.fromSecretKey(secretKey);
-  const addr3 = new anchor.web3.PublicKey("HbqGo7r8ejj8WXQxBuDVt3DSpnxVJhF6g84hGc9gtFLe");
-  const addr4 = new anchor.web3.PublicKey("K5TZW53FKKpjYq2zmTBg6DYXZKpXPvYpfjVQ12HUwrw");
+
+  const secretKey2 = bs58.default.decode(process.env.PRIVATE_KEY2);
+  const secretKey3 = bs58.default.decode(process.env.PRIVATE_KEY3);
+  const secretKey4 = bs58.default.decode(process.env.PRIVATE_KEY4);
+
+  const addr2 = anchor.web3.Keypair.fromSecretKey(secretKey2);
+  const addr3 = anchor.web3.Keypair.fromSecretKey(secretKey3);
+  const addr4 = anchor.web3.Keypair.fromSecretKey(secretKey4);
   let masterPda: anchor.web3.PublicKey;
   let addressesPda: anchor.web3.PublicKey;
   let gameState: anchor.web3.PublicKey;
   let signer: anchor.web3.Keypair;
   let wallet: NodeWallet;
-  let user2: anchor.web3.PublicKey;
+  let signerPda1: anchor.web3.PublicKey;
+  let userPda2: anchor.web3.PublicKey;
+  let userPda3: anchor.web3.PublicKey;
+  let userPda4: anchor.web3.PublicKey;
+  let referrerPda: anchor.web3.PublicKey;
+  let referrerOfReferrerPda: anchor.web3.PublicKey;
   const masterSeed = "master001";
   const addressSeed = "address001";
   const gameSeed = "game001";
@@ -49,10 +58,28 @@ describe("sol_peek_play", () => {
       program.programId
     );
 
-    [user2] = await anchor.web3.PublicKey.findProgramAddress(
+    [signerPda1] = await anchor.web3.PublicKey.findProgramAddress(
       [Buffer.from(userSeed), signer.publicKey.toBuffer()], program.programId
     );
 
+
+    [userPda2] = await anchor.web3.PublicKey.findProgramAddress(
+      [Buffer.from(userSeed), addr2.publicKey.toBuffer()], program.programId
+    );
+    [userPda3] = await anchor.web3.PublicKey.findProgramAddress(
+      [Buffer.from(userSeed), addr3.publicKey.toBuffer()], program.programId
+    );
+    [userPda4] = await anchor.web3.PublicKey.findProgramAddress(
+      [Buffer.from(userSeed), addr4.publicKey.toBuffer()], program.programId
+    );
+    [referrerPda] = await anchor.web3.PublicKey.findProgramAddressSync(
+      [Buffer.from("user"), addr3.publicKey.toBuffer()],
+      program.programId
+    );
+    [referrerOfReferrerPda] = await anchor.web3.PublicKey.findProgramAddressSync(
+      [Buffer.from("user"), addr4.publicKey.toBuffer()],
+      program.programId
+    );
     // Log the derived PDAs for master and addresses
     console.log("Master PDA (Public Key):", masterPda.toBase58());
     console.log("Addresses PDA (Public Key):", addressesPda.toBase58());
@@ -110,36 +137,106 @@ describe("sol_peek_play", () => {
     }
   });
 
-  it("Testing Deposit feature", async () => {
+
+  it("Signer is depositing and splits funds correctly", async () => {
     const depositAmount = new anchor.BN(100_000_000); // 10000000 lamports
-    const tx = await program.methods.deposit(depositAmount)
+
+    const tx = await program.methods
+      .deposit(new anchor.BN(depositAmount))
       .accounts({
         master: masterPda,
+        user: signerPda1,
+        referredBy: null,
+        referredByReferrer: null,
         addresses: addressesPda,
-        user: user2,
-        buyer: signer.publicKey,
         addr2: addr2.publicKey,
-        addr3: addr3,
-        addr4: addr4,
+        addr3: addr3.publicKey,
+        addr4: addr4.publicKey,
+        buyer: signer.publicKey,
         systemProgram: anchor.web3.SystemProgram.programId,
       }).signers([signer]).rpc({ skipPreflight: true });
 
     await program.provider.connection.confirmTransaction(tx, 'finalized');
 
-    console.log("Transaction signature for deposit:", tx);
+    console.log("Deposit transaction signature:", tx);
+
+  });
+    it("addr2 is depositing refference by signer", async () => {
+    const depositAmount = new anchor.BN(100_000_000); // 10000000 lamports
+
+    const tx = await program.methods
+      .deposit(new anchor.BN(depositAmount))
+      .accounts({
+        master: masterPda,
+        user: userPda2,
+        referredBy: signerPda1,
+        referredByReferrer: null,
+        addresses: addressesPda,
+        addr2: addr2.publicKey,
+        addr3: addr3.publicKey,
+        addr4: addr4.publicKey,
+        buyer: addr2.publicKey,
+        systemProgram: anchor.web3.SystemProgram.programId,
+      }).signers([addr2]).rpc({ skipPreflight: true });
+
+    await program.provider.connection.confirmTransaction(tx, 'finalized');
+
+    console.log("Deposit transaction signature:", tx);
+
   });
 
+      it("addr3 is depositing -> addr2  -> signer", async () => {
+    const depositAmount = new anchor.BN(100_000_000); // 10000000 lamports
+
+    const tx = await program.methods
+      .deposit(new anchor.BN(depositAmount))
+      .accounts({
+        master: masterPda,
+        user: userPda3,
+        referredBy: userPda2,
+        referredByReferrer: signerPda1,
+        addresses: addressesPda,
+        addr2: addr2.publicKey,
+        addr3: addr3.publicKey,
+        addr4: addr4.publicKey,
+        buyer: addr3.publicKey,
+        systemProgram: anchor.web3.SystemProgram.programId,
+      }).signers([addr3]).rpc({ skipPreflight: true });
+
+    await program.provider.connection.confirmTransaction(tx, 'finalized');
+
+    console.log("addr3 Deposit transaction signature:", tx);
+
+  });
+
+   it("Withdraws addr2 allocation being a referral entirely", async () => {
+   
+
+   let tx = await program.methods
+      .withdrawReferralAllocation()
+      .accounts({
+        claimer: addr2.publicKey,
+        claimerPda: userPda2,
+        systemProgram: anchor.web3.SystemProgram.programId,
+      })
+      .signers([addr2])
+      .rpc({skipPreflight: true});
+      await program.provider.connection.confirmTransaction(tx, 'finalized');
+      console.log("addr2 Withdraw transaction signature:", tx);
+
+  });
   it("Testing Claim feature", async () => {
     const depositId = 1;
     const tx = await program.methods.claimUserDeposit(depositId)
       .accounts({
         master: masterPda,
-        user: user2,
+        user: signerPda1,
         claimer: signer.publicKey
       }).signers([signer]).rpc({ skipPreflight: true });
     await program.provider.connection.confirmTransaction(tx, 'finalized');
     console.log("Transaction signature for claim:", tx);
   });
+
   //TODO: Closing this test for now
   // it("Testing Start new game feature (will execute when the sol will hit next time high)", async () => {
   //   const timer = new anchor.BN(Math.floor(Date.now() / 1000));

@@ -1,5 +1,5 @@
 //! Custom error definitions for the TSST Protocol
-//! 
+//!
 //! This module defines all custom errors that can be returned by the program.
 //! Each error is associated with a descriptive message that explains the error condition.
 
@@ -95,5 +95,17 @@ pub enum CustomErrors {
     GameNotStarted,
     /// Error thrown when the claim amount is below the minimum required claimable amount
     #[msg("Claim amount is below the minimum required claimable amount.")]
-    BelowMinimumClaim
+    BelowMinimumClaim,
+    /// Error thrown when the user has already claimed their deposit
+    #[msg("User has already claimed their deposit.")]
+    AlreadyClaimed,
+    /// Error thrown when the referrer is invalid
+    #[msg("Invalid referrer provided.")]
+    InvalidReferrer,
+    /// Error thrown when the math operation results in an overflow or underflow
+    #[msg("Math operation resulted in an overflow or underflow.")]
+    MathError,
+    /// Error thrown when there is nothing to claim
+    #[msg("There is nothing to withdraw.")]
+    NothingToWithdraw
 }

@@ -24,10 +24,11 @@ pub mod events;
 mod utils;
 
 /// Program ID for the TSST Protocol
-declare_id!("H9F4Bvwjc8MsnGNNvpMiuU6aYkMdhUBMEagn4gXpUDxD");
+declare_id!("7jSE1BaHsX2x1bJqcER6wyasfx77P8xsGC3FbX1HU3LA");
 
 #[program]
 mod sol_peek_play {
+
     use super::*;
 
     /// Initializes the contract with default settings
@@ -108,6 +109,12 @@ mod sol_peek_play {
     /// * `timer` - Duration of the new game round in seconds
     pub fn start_new_game(ctx: Context<StartNewGame>, timer: i64) -> Result<()> {
         process_start_new_game(ctx, timer)
+    }
+
+    pub fn withdraw_referral_allocation(
+        ctx: Context<WithdrawReferralAllocation>,
+    ) -> Result<()> {
+        process_withdraw_referral_allocation(ctx)
     }
 }
 

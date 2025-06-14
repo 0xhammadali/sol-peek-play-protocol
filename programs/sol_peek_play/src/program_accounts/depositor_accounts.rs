@@ -21,6 +21,13 @@ pub struct Depositor<'info> {
         bump,
     )]
     pub user: Account<'info, User>,
+    /// CHECK: Optional, validate manually in handler
+    #[account(mut)]
+    pub referred_by: Option<Account<'info, User>>,
+
+    /// CHECK: Optional, validate manually in handler
+    #[account(mut)]
+    pub referred_by_referrer: Option<Account<'info, User>>,
 
     #[account(
         mut,
@@ -40,7 +47,6 @@ pub struct Depositor<'info> {
     /// CHECK: This account is trusted and does not require type checks.
     #[account(mut)]
     pub addr4: AccountInfo<'info>,
-
     #[account(mut)]
     pub buyer: Signer<'info>,
     pub system_program: Program<'info, System>,

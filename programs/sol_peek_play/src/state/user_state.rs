@@ -5,17 +5,23 @@ use crate::DynamicLenAccount;
 #[account]
 pub struct User {
     pub user_address: Pubkey,
+    pub total_deposited: u64, // total amount deposited by the user
+    pub referrer: Option<Pubkey>, // optional first-level referrer
+    pub user_last_deposit_id: u32, // FIXME: Add new field to track the last deposit ID
     pub user_deposits: Vec<UserData>,
+    // New fields for claim tracking
+    pub referral_earned: u64, // total referral rewards earned
+    pub referral_claimed: u64, // how much claimed so far
 }
 
 impl DynamicLenAccount for User {
-    const MIN_LEN: usize = 4+4;
+    // 32 (user_address) + 1 (option tag) + 32 (refferrer) + 4 (vec length prefix)
+    const MIN_LEN: usize = 32 + 1 + 32 + 8 + 4 + 4 + 8 + 8;
 
     fn len(&self) -> usize {
         Self::MIN_LEN + self.user_deposits.len() * UserData::LEN
     }
 }
-
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy)]
 pub struct UserData {
     pub deposit_id: u32,
@@ -42,13 +48,18 @@ impl AddressData {
 mod tests {
     use anchor_lang::AnchorSerialize;
 
-    use crate::{DynamicLenAccount, User, UserData};
+    use crate::{ DynamicLenAccount, User, UserData };
 
     #[test]
     fn user_len() {
         let user = User {
             user_deposits: Vec::new(),
+            total_deposited: 0,
             user_address: anchor_lang::prelude::Pubkey::default(),
+            user_last_deposit_id: 0,
+            referrer: None,
+            referral_claimed: 0,
+            referral_earned: 0,
         };
         let expected_len = user.try_to_vec().unwrap().len();
         assert_eq!(user.len(), expected_len);
@@ -61,7 +72,12 @@ mod tests {
         };
         let user = User {
             user_deposits: vec![deposit; 300],
+            total_deposited: 0,
+            user_last_deposit_id: 0,
             user_address: anchor_lang::prelude::Pubkey::default(),
+            referral_claimed: 0,
+            referral_earned: 0,
+            referrer: None,
         };
         let expected_len = user.try_to_vec().unwrap().len();
         assert_eq!(user.len(), 6004);

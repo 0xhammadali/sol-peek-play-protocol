@@ -3,13 +3,7 @@ use anchor_lang::{
     solana_program::{ clock::Clock, program::invoke, system_instruction::transfer },
 };
 
-use crate::{
-    events::DepositEvent,
-    utils::calculate_percentage,
-    CustomErrors,
-    Depositor,
-    UserData,
-};
+use crate::{ events::DepositEvent, utils::calculate_percentage, CustomErrors, Depositor, UserData };
 ///@Notice: Allow users to deposit regardless of whether the game started or not.
 ///@dev: But donot set the start time unless game_started is true.
 pub fn process_deposit(ctx: Context<Depositor>, amount: u64) -> Result<()> {
@@ -78,7 +72,7 @@ pub fn process_deposit(ctx: Context<Depositor>, amount: u64) -> Result<()> {
             if let Some(grand_ref_acc) = &ctx.accounts.referred_by_referrer {
                 referred_by_account.referrer = Some(grand_ref_acc.key());
                 msg!("Setting referred_by_account.referrer to {}", grand_ref_acc.key());
-                 //Check: Ensure user is not referring themselves
+                //Check: Ensure user is not referring themselves
                 if user.key() == grand_ref_acc.key() {
                     return Err(CustomErrors::InvalidReferrer.into());
                 }
@@ -95,24 +89,17 @@ pub fn process_deposit(ctx: Context<Depositor>, amount: u64) -> Result<()> {
                 if let Some(grand_referrer) = referred_by_account.referrer {
                     if let Some(grand_referrer_account) = &ctx.accounts.referred_by_referrer {
                         if grand_referrer_account.key() == grand_referrer {
-                            // Get weighted deposits
-                            let a_weight = grand_referrer_account.total_deposited
-                                .checked_mul(2)
-                                .unwrap_or(0);
+                            let a_weight = grand_referrer_account.total_deposited;
                             let b_weight = referred_by_account.total_deposited;
                             let total_weight = a_weight + b_weight;
-                            msg!(
-                                "Grand referrer weight: {}, Referrer weight: {}, Total weight: {}",
-                                a_weight,
-                                b_weight,
-                                total_weight
-                            );
 
                             if total_weight > 0 {
-                                a_share =
-                                    referral_share_total.checked_mul(a_weight).unwrap_or(0) /
-                                    total_weight;
-                                b_share = referral_share_total - a_share;
+                                a_share = referral_share_total
+                                    .checked_mul(a_weight)
+                                    .unwrap_or(0)
+                                    .checked_div(total_weight)
+                                    .unwrap_or(0);
+                                b_share = referral_share_total.saturating_sub(a_share);
                             } else {
                                 // fallback: 100% to B
                                 b_share = referral_share_total;

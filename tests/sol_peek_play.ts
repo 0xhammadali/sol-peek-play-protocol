@@ -13,7 +13,7 @@ describe("sol_peek_play", () => {
 
   const provider = anchor.AnchorProvider.env();
   const idl = JSON.parse(fs.readFileSync('target/idl/sol_peek_play.json', 'utf-8'));
-  const programId = "7jSE1BaHsX2x1bJqcER6wyasfx77P8xsGC3FbX1HU3LA";
+  const programId = "5d9kHffangMP6rjAGLTgo2mNJaUD65DNQZCdcWmNsQx3";
   const program = new Program(idl, programId, provider) as Program<SolPeekPlay>;
 
   const secretKey2 = bs58.default.decode(process.env.PRIVATE_KEY2);
@@ -138,7 +138,7 @@ describe("sol_peek_play", () => {
   });
 
 
-  it("Signer is depositing and splits funds correctly", async () => {
+  it("Depositer 1 with 0.1 sol", async () => {
     const depositAmount = new anchor.BN(100_000_000); // 10000000 lamports
 
     const tx = await program.methods
@@ -161,8 +161,8 @@ describe("sol_peek_play", () => {
     console.log("Deposit transaction signature:", tx);
 
   });
-    it("addr2 is depositing refference by signer", async () => {
-    const depositAmount = new anchor.BN(100_000_000); // 10000000 lamports
+    it("Depositer 2 with 0.2 sol", async () => {
+    const depositAmount = new anchor.BN(200_000_000); // 10000000 lamports
 
     const tx = await program.methods
       .deposit(new anchor.BN(depositAmount))
@@ -185,7 +185,7 @@ describe("sol_peek_play", () => {
 
   });
 
-      it("addr3 is depositing -> addr2  -> signer", async () => {
+      it("Depositer 3 with 0.1 sol", async () => {
     const depositAmount = new anchor.BN(100_000_000); // 10000000 lamports
 
     const tx = await program.methods

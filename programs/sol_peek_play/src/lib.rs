@@ -24,7 +24,7 @@ pub mod events;
 mod utils;
 
 /// Program ID for the TSST Protocol
-declare_id!("7jSE1BaHsX2x1bJqcER6wyasfx77P8xsGC3FbX1HU3LA");
+declare_id!("5d9kHffangMP6rjAGLTgo2mNJaUD65DNQZCdcWmNsQx3");
 
 #[program]
 mod sol_peek_play {

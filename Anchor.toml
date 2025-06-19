@@ -4,14 +4,14 @@
 seeds = false
 skip-lint = false
 
-[programs.devnet]
-sol_peek_play = "5d9kHffangMP6rjAGLTgo2mNJaUD65DNQZCdcWmNsQx3"
+[programs.localnet]
+sol_peek_play = "EimAHLnE2V9sDYUbNV3bVxErZMciZLrcz5diQJptxP64"
 
 [registry]
 url = "https://api.apr.dev"
 
 [provider]
-cluster = "Devnet"
+cluster = "Localnet"
 wallet = "/home/muhammad/.config/solana/id.json"
 
 [scripts]

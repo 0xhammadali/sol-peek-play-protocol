@@ -102,6 +102,12 @@ pub enum CustomErrors {
     /// Error thrown when the referrer is invalid
     #[msg("Invalid referrer provided.")]
     InvalidReferrer,
+    /// Error thrown when the provided top depositor account does not match stored record
+    #[msg("Provided top depositor account does not match recorded top depositor.")]
+    TopDepositorAccountMismatch,
+    /// Error thrown when a required top depositor account is missing in the accounts list
+    #[msg("Required top depositor account not provided.")]
+    MissingTopDepositorAccount,
     /// Error thrown when the math operation results in an overflow or underflow
     #[msg("Math operation resulted in an overflow or underflow.")]
     MathError,

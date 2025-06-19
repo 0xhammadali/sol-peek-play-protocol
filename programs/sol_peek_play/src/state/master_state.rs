@@ -19,10 +19,15 @@ pub struct Master {
     pub game_started: bool,
     pub gas_fee: u64,
     pub total_percentage_distributed: f32,
+    pub current_day: i64,
+    pub day_total_deposit: u64,
+    pub top_depositors: [Pubkey; 3],
+    pub top_depositor_amounts: [u64; 3], // optional: helpful for sorting
+    pub top_depositor_counts: [u32; 3],
 }
 
 impl Master {
-    pub const LEN: usize = 8 + 8 + 8 + 4 + 8 + 8 + 8 + 8 + 8 + 32 + 32 + 1 + 1 + 8 + 4;
+    pub const LEN: usize = 8 + 8 + 8 + 4 + 8 + 8 + 8 + 8 + 8 + 32 + 32 + 1 + 1 + 8 + 4 + 8 + 8 + (32 * 3) + (8 * 3) + (4 * 3);
 }
 
 #[account]
@@ -77,6 +82,11 @@ mod tests {
             game_started: false,
             gas_fee: 0,
             total_percentage_distributed: 0.0,
+            current_day: 0,
+            day_total_deposit: 0,
+            top_depositors: [Pubkey::default(); 3],
+            top_depositor_amounts:[0; 3],
+            top_depositor_counts: [0; 3],
         };
         let expected_len = master.try_to_vec().unwrap().len();
         assert_eq!(Master::LEN, expected_len);

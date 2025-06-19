@@ -41,6 +41,12 @@ pub fn process_initialize(ctx: Context<Initialize>, sol_all_time_high_price: i12
         game_started: false, // FIXME: Game not started yet
         gas_fee: 5000, // Initial gas fee
         total_percentage_distributed: 0.0, // Total distributed percentage
+        //Setting the top 3 depositer logic  only if the game started
+        current_day: 0, // No day tracking yet
+        day_total_deposit: 0, // No deposits yet
+        top_depositors: [Pubkey::default(); 3], // Empty leaderboard
+        top_depositor_amounts: [0; 3],
+        top_depositor_counts: [0; 3], // Counts initialized to 0
     };
 
     // Safely set the master account's inner data

@@ -13,14 +13,14 @@ pub struct Depositor<'info> {
     #[account(
         init_if_needed,
         payer = buyer,
-        space = 8 + 6004,
+        space = 8 + 6200,
         seeds = [
             USER_SEED.as_bytes(),
             &buyer.key().to_bytes()
         ],
         bump,
     )]
-    pub user: Account<'info, User>,
+    pub user_pda: Account<'info, User>,
     /// CHECK: Optional, validate manually in handler
     #[account(mut)]
     pub referred_by: Option<Account<'info, User>>,
@@ -47,6 +47,19 @@ pub struct Depositor<'info> {
     /// CHECK: This account is trusted and does not require type checks.
     #[account(mut)]
     pub addr4: AccountInfo<'info>,
+
+
+    /// CHECK: Optional top depositor
+    #[account(mut)]
+    pub top_depositor_0: Option<UncheckedAccount<'info>>,
+
+    /// CHECK: Optional top depositor
+    #[account(mut)]
+    pub top_depositor_1: Option<UncheckedAccount<'info>>,
+
+    /// CHECK: Optional top depositor
+    #[account(mut)]
+    pub top_depositor_2: Option<UncheckedAccount<'info>>,
     #[account(mut)]
     pub buyer: Signer<'info>,
     pub system_program: Program<'info, System>,

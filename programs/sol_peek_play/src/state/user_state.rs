@@ -12,11 +12,16 @@ pub struct User {
     // New fields for claim tracking
     pub referral_earned: u64, // total referral rewards earned
     pub referral_claimed: u64, // how much claimed so far
+    // Daily tracking for leaderboard logic
+    pub daily_deposit_count: u32,
+    pub last_deposit_day: i64,
 }
 
 impl DynamicLenAccount for User {
-    // 32 (user_address) + 1 (option tag) + 32 (refferrer) + 4 (vec length prefix)
-    const MIN_LEN: usize = 32 + 1 + 32 + 8 + 4 + 4 + 8 + 8;
+    // 32 (user_address) + 8 (total_deposited) + 1 (option tag) + 32 (referrer) +
+    // 4 (user_last_deposit_id) + 4 (vec length prefix) + 8 (referral_earned) + 8 (referral_claimed) +
+    // 4 (daily_deposit_count) + 8 (last_deposit_day)
+    const MIN_LEN: usize = 32 + 8 + 1 + 32 + 4 + 4 + 8 + 8 + 4 + 8;
 
     fn len(&self) -> usize {
         Self::MIN_LEN + self.user_deposits.len() * UserData::LEN
@@ -60,6 +65,8 @@ mod tests {
             referrer: None,
             referral_claimed: 0,
             referral_earned: 0,
+            daily_deposit_count: 0,
+            last_deposit_day: 0,
         };
         let expected_len = user.try_to_vec().unwrap().len();
         assert_eq!(user.len(), expected_len);
@@ -78,9 +85,10 @@ mod tests {
             referral_claimed: 0,
             referral_earned: 0,
             referrer: None,
+            daily_deposit_count: 0,
+            last_deposit_day: 0,
         };
         let expected_len = user.try_to_vec().unwrap().len();
-        assert_eq!(user.len(), 6004);
         assert_eq!(user.len(), expected_len);
     }
 }

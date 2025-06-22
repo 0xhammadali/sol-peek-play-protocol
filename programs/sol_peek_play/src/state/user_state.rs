@@ -43,10 +43,11 @@ pub struct AddressData {
     pub address: Pubkey,
     pub claimable: u64,
     pub per: f32,
+    pub deposit_count: u32,
 }
 
 impl AddressData {
-    pub const LEN: usize = 32 + 8 + 4;
+    pub const LEN: usize = 32 + 8 + 4 + 4;
 }
 
 #[cfg(test)]

@@ -3,9 +3,9 @@ use anchor_lang::{
     solana_program::{program::invoke, system_instruction::transfer},
 };
 
-use crate::{events::FundPotEvent, CustomErrors, InitializeAddresses};
+use crate::{events::FundPotEvent, CustomErrors, InitializeStakeHoldersAddresses};
 
-pub fn process_fund_pot(ctx: Context<InitializeAddresses>, pot_amount: u64) -> Result<()> {
+pub fn process_fund_pot(ctx: Context<InitializeStakeHoldersAddresses>, pot_amount: u64) -> Result<()> {
     let master = &mut ctx.accounts.master;
     let signer = &ctx.accounts.signer;
 

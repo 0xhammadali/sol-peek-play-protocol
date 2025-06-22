@@ -23,7 +23,7 @@ use {constants::*, errors::*, instructions::*, state::*};
 pub mod events;
 mod utils;
 
-declare_id!("EimAHLnE2V9sDYUbNV3bVxErZMciZLrcz5diQJptxP64");
+declare_id!("BbPjzr1dvUJW7KwScRVVbCjYLEuV5wnGauR6d2pEMHbJ");
 
 #[program]
 mod sol_peek_play {
@@ -44,12 +44,12 @@ mod sol_peek_play {
     /// * `ctx` - Context containing the accounts needed for initialization
     /// * `custom_addresses` - Vector of public keys for stakeholder addresses
     /// * `custom_per` - Vector of percentage allocations for each stakeholder
-    pub fn initialize_addresses(
-        ctx: Context<InitializeAddresses>,
+    pub fn initialize_stakeholders_addresses(
+        ctx: Context<InitializeStakeHoldersAddresses>,
         custom_addresses: Vec<Pubkey>,
         custom_per: Vec<f32>,
     ) -> Result<()> {
-        process_initialize_addresses(ctx, custom_addresses, custom_per)
+        process_initialize_stakeholders_addresses(ctx, custom_addresses, custom_per)
     }
 
     /// Funds the reward pot with the specified amount
@@ -57,7 +57,7 @@ mod sol_peek_play {
     /// # Arguments
     /// * `ctx` - Context containing the accounts needed for funding
     /// * `pot_amount` - Amount to be added to the reward pot
-    pub fn fund_pot(ctx: Context<InitializeAddresses>, pot_amount: u64) -> Result<()> {
+    pub fn fund_pot(ctx: Context<InitializeStakeHoldersAddresses>, pot_amount: u64) -> Result<()> {
         process_fund_pot(ctx, pot_amount)
     }
 
@@ -68,14 +68,6 @@ mod sol_peek_play {
     /// * `amount` - Amount to be deposited
     pub fn deposit(ctx: Context<Depositor>, amount: u64) -> Result<()> {
         process_deposit(ctx, amount)
-    }
-
-    /// Allows a stakeholder to claim their rewards
-    /// 
-    /// # Arguments
-    /// * `ctx` - Context containing the accounts needed for claiming
-    pub fn claim_address_one(ctx: Context<InitializeAddresses>) -> Result<()> {
-        process_claim_address_one(ctx)
     }
 
     /// Processes a referral claim with the specified amount and deposit ID
@@ -91,6 +83,12 @@ mod sol_peek_play {
     /// user Claim sol in terms of  deposit
     pub fn claim_user_deposit(ctx: Context<ClaimUserDeposit>, deposit_id: u32) -> Result<()> {
         process_claim_user_deposit(ctx, deposit_id)
+    }
+    ///  Allows Stakeholder marked 147 to claim their Allocated amount
+    pub fn claim_address_allocation(
+        ctx: Context<InitializeStakeHoldersAddresses>,
+    ) -> Result<()> {
+        process_claim_stakeholder(ctx)
     }
     /// Allows a user to claim their rewards based on the deposit ID
     /// Selects and processes the winner of the current game round

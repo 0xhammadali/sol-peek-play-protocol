@@ -6,6 +6,7 @@ import NodeWallet from "@coral-xyz/anchor/dist/cjs/nodewallet";
 import * as bs58 from 'bs58';
 import * as dotenv from 'dotenv';
 import { AddressLookupTableProgram, ComputeBudgetProgram, Keypair, LAMPORTS_PER_SOL, PublicKey, SystemProgram, TransactionInstruction, TransactionMessage, VersionedTransaction } from "@solana/web3.js";
+import { assert } from 'chai';
 dotenv.config();
 
 describe("sol_peek_play", () => {
@@ -14,12 +15,12 @@ describe("sol_peek_play", () => {
 
   const provider = anchor.AnchorProvider.env();
   const idl = JSON.parse(fs.readFileSync('target/idl/sol_peek_play.json', 'utf-8'));
-  const programId = "EimAHLnE2V9sDYUbNV3bVxErZMciZLrcz5diQJptxP64";
+  const programId = "BbPjzr1dvUJW7KwScRVVbCjYLEuV5wnGauR6d2pEMHbJ";
   const program = new Program(idl, programId, provider) as Program<SolPeekPlay>;
 
-  const secretKey2 = bs58.default.decode(process.env.PRIVATE_KEY2);
-  const secretKey3 = bs58.default.decode(process.env.PRIVATE_KEY3);
-  const secretKey4 = bs58.default.decode(process.env.PRIVATE_KEY4);
+  const secretKey2 = bs58.default.decode(process.env.PRIVATE_KEY1);
+  const secretKey3 = bs58.default.decode(process.env.PRIVATE_KEY2);
+  const secretKey4 = bs58.default.decode(process.env.PRIVATE_KEY3);
 
   const addr2 = anchor.web3.Keypair.fromSecretKey(secretKey2);
   const addr3 = anchor.web3.Keypair.fromSecretKey(secretKey3);
@@ -33,8 +34,12 @@ describe("sol_peek_play", () => {
   let userPda2: anchor.web3.PublicKey;
   let userPda3: anchor.web3.PublicKey;
   let userPda4: anchor.web3.PublicKey;
+  let stakeholderAPda: anchor.web3.PublicKey;
+  let stakeholderBPda: anchor.web3.PublicKey;
   let referrerPda: anchor.web3.PublicKey;
   let referrerOfReferrerPda: anchor.web3.PublicKey;
+  let stakeholderA: anchor.web3.Keypair;
+  let stakeholderB: anchor.web3.Keypair;
   const masterSeed = "master001";
   const addressSeed = "address001";
   const gameSeed = "game001";
@@ -44,27 +49,39 @@ describe("sol_peek_play", () => {
     signer = wallet.payer as anchor.web3.Keypair;
 
     const tx = new anchor.web3.Transaction();
+    stakeholderA = anchor.web3.Keypair.generate();
+    stakeholderB = anchor.web3.Keypair.generate();
 
-tx.add(
-  anchor.web3.SystemProgram.transfer({
-    fromPubkey: signer.publicKey,
-    toPubkey: addr2.publicKey,
-    lamports: 2 * anchor.web3.LAMPORTS_PER_SOL,
-  }),
-  anchor.web3.SystemProgram.transfer({
-    fromPubkey: signer.publicKey,
-    toPubkey: addr3.publicKey,
-    lamports: 2 * anchor.web3.LAMPORTS_PER_SOL,
-  }),
-  anchor.web3.SystemProgram.transfer({
-    fromPubkey: signer.publicKey,
-    toPubkey: addr4.publicKey,
-    lamports: 2 * anchor.web3.LAMPORTS_PER_SOL,
-  }),
-);
+    tx.add(
+      anchor.web3.SystemProgram.transfer({
+        fromPubkey: signer.publicKey,
+        toPubkey: addr2.publicKey,
+        lamports: 2 * anchor.web3.LAMPORTS_PER_SOL,
+      }),
+      anchor.web3.SystemProgram.transfer({
+        fromPubkey: signer.publicKey,
+        toPubkey: addr3.publicKey,
+        lamports: 2 * anchor.web3.LAMPORTS_PER_SOL,
+      }),
+      anchor.web3.SystemProgram.transfer({
+        fromPubkey: signer.publicKey,
+        toPubkey: addr4.publicKey,
+        lamports: 2 * anchor.web3.LAMPORTS_PER_SOL,
+      }),
+      anchor.web3.SystemProgram.transfer({
+        fromPubkey: signer.publicKey,
+        toPubkey: stakeholderA.publicKey,
+        lamports: 2 * anchor.web3.LAMPORTS_PER_SOL,
+      }),
+      anchor.web3.SystemProgram.transfer({
+        fromPubkey: signer.publicKey,
+        toPubkey: stakeholderB.publicKey,
+        lamports: 2 * anchor.web3.LAMPORTS_PER_SOL,
+      }),
+    );
 
-await anchor.web3.sendAndConfirmTransaction(provider.connection, tx, [signer]);
-console.log("Funded addr2, addr3, and addr4");
+    await anchor.web3.sendAndConfirmTransaction(provider.connection, tx, [signer]);
+    console.log("Funded addr2, addr3, and addr4");
     // Derive the PDAs for the master and addresses accounts
     [masterPda] = await anchor.web3.PublicKey.findProgramAddress(
       [Buffer.from(masterSeed)],
@@ -95,6 +112,12 @@ console.log("Funded addr2, addr3, and addr4");
     );
     [userPda4] = await anchor.web3.PublicKey.findProgramAddress(
       [Buffer.from(userSeed), addr4.publicKey.toBuffer()], program.programId
+    );
+    [stakeholderAPda] = await anchor.web3.PublicKey.findProgramAddress(
+      [Buffer.from(userSeed), stakeholderA.publicKey.toBuffer()], program.programId
+    );
+    [stakeholderBPda] = await anchor.web3.PublicKey.findProgramAddress(
+      [Buffer.from(userSeed), stakeholderB.publicKey.toBuffer()], program.programId
     );
     [referrerPda] = await anchor.web3.PublicKey.findProgramAddressSync(
       [Buffer.from("user"), addr3.publicKey.toBuffer()],
@@ -188,7 +211,7 @@ console.log("Funded addr2, addr3, and addr4");
     console.log("Deposit transaction signature:", tx);
 
   });
-    it("Depositer 2 with 0.2 sol", async () => {
+  it("Depositer 2 with 0.2 sol", async () => {
     const depositAmount = new anchor.BN(300_000_000); // 10000000 lamports
 
     const tx = await program.methods
@@ -215,7 +238,7 @@ console.log("Funded addr2, addr3, and addr4");
 
   });
 
-      it("Depositer 3 with 0.1 sol", async () => {
+  it("Depositer 3 with 0.1 sol", async () => {
     const depositAmount = new anchor.BN(200_000_000); // 10000000 lamports
 
     const tx = await program.methods
@@ -243,8 +266,8 @@ console.log("Funded addr2, addr3, and addr4");
   });
 
   it("addr4 just depositing 0.1 sol to check the top depositors", async () => {
-          const masterData = await program.account.master.fetch(masterPda);
-          masterData.topDepositors.map((item)=> console.log(item.toBase58()))
+    const masterData = await program.account.master.fetch(masterPda);
+    masterData.topDepositors.map((item) => console.log(item.toBase58()))
     const depositAmount = new anchor.BN(100_000_000); // 10000000 lamports
 
     const tx = await program.methods
@@ -262,7 +285,7 @@ console.log("Funded addr2, addr3, and addr4");
         addr3: addr3.publicKey,
         addr4: addr4.publicKey,
         topDepositor0: signer.publicKey,
-        topDepositor1: addr2.publicKey, 
+        topDepositor1: addr2.publicKey,
         topDepositor2: addr3.publicKey,
         buyer: addr4.publicKey,
         systemProgram: anchor.web3.SystemProgram.programId,
@@ -274,8 +297,83 @@ console.log("Funded addr2, addr3, and addr4");
 
   });
 
+  it("Testing Stakeholders Addresses with claim their allocation", async () => {
+    const tx = await program.methods.initializeStakeholdersAddresses([stakeholderA.publicKey, stakeholderB.publicKey], [50, 50])
+      .accounts({
+        master: masterPda,
+        addresses: addressesPda,
+        signer: signer.publicKey,
+        systemProgram: anchor.web3.SystemProgram.programId,
+      }).signers([signer]).rpc({ skipPreflight: true });
+    await program.provider.connection.confirmTransaction(tx, 'finalized');
+    console.log("Transaction signature for init stakeholders addresses:", tx);
+
+
+    const addressesAcct = await program.account.addresses.fetch(addressesPda);
+
+    console.log("Addresses Account Data:", {
+      addr1: addressesAcct.addr1.map((addr: any) => ({
+        address: addr.address.toBase58(),
+        claimable: addr.claimable.toString(),
+        percentage: addr.per.toString(),
+      })),
+      addr2: addressesAcct.addr2.toBase58(),
+      addr3: addressesAcct.addr3.toBase58(),
+      addr4: addressesAcct.addr4.toBase58(),
+    });
+    const depositLamports = new anchor.BN(100_000_000);
+
+    const tx2 = await program.methods
+      .deposit(new anchor.BN(depositLamports))
+      .accounts({
+        master: masterPda,
+        userPda: stakeholderAPda,
+        referredBy: null,
+        referredByReferrer: null,
+        addresses: addressesPda,
+        addr2: addr2.publicKey,
+        addr3: addr3.publicKey,
+        addr4: addr4.publicKey,
+        topDepositor0: null,
+        topDepositor1: null,
+        topDepositor2: null,
+        buyer: stakeholderA.publicKey,
+        systemProgram: anchor.web3.SystemProgram.programId,
+      })
+      .signers([stakeholderA]).rpc({ skipPreflight: true });
+    await program.provider.connection.confirmTransaction(tx2, 'finalized');
+    console.log("Transaction signature for Deposit:", tx2);
+
+    const addressesAcct2 = await program.account.addresses.fetch(addressesPda);
+    // assert.equal(addressesAcct.addr1.length, 2, "addr1 should contain 2 stakeholders");
+
+    const balanceBefore = await provider.connection.getBalance(stakeholderA.publicKey);
+    console.log("Balance before claim:", balanceBefore);
+    let threw = false;
+    try {
+      await program.methods
+        .claimAddressAllocation()
+        .accounts({
+          master: masterPda,
+          addresses: addressesPda,
+          signer: stakeholderA.publicKey,
+          systemProgram: anchor.web3.SystemProgram.programId,
+        })
+        .signers([stakeholderA])
+        .rpc({ skipPreflight: true });
+    } catch (err: any) {
+      threw = true;
+      const msg = err.error?.errorMessage || err.toString();
+      assert.match(msg, /Game has not started yet/i, "should hit GameNotStarted error");
+    }
+    assert.isTrue(threw, "transaction should fail with GameNotStarted");
+
+    const balanceAfter = await provider.connection.getBalance(stakeholderA.publicKey);
+    console.log("Balance after claim:", balanceAfter);
+    // assert.ok(balanceAfter > balanceBefore, "stakeholderA balance should increase after claim");
+  });
   //  it("Withdraws addr2 allocation being a referral entirely", async () => {
-   
+
 
   //  let tx = await program.methods
   //     .withdrawReferralAllocation()

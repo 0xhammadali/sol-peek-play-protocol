@@ -1,11 +1,12 @@
 use anchor_lang::{
     prelude::*,
-    solana_program::{ clock::Clock, program::{ invoke, invoke_signed }, system_instruction::transfer },
+    solana_program::{ clock::Clock, program::invoke, system_instruction::transfer },
 };
 
-use crate::{ events::DepositEvent, utils::calculate_percentage, CustomErrors, Depositor, UserData, MASTER_SEED };
+use crate::{ events::DepositEvent, utils::calculate_percentage, CustomErrors, Depositor, UserData };
 ///@Notice: Allow users to deposit regardless of whether the game started or not.
 ///@dev: But donot set the start time unless game_started is true.
+///@Notice: Allow Stakeholders to deposit and increase their deposit count to 30+ and receive daily 2% in claim_stakeholder_instruction.rs.
 pub fn process_deposit(ctx: Context<Depositor>, amount: u64) -> Result<()> {
     let master = &mut ctx.accounts.master;
     let addresses = &mut ctx.accounts.addresses;
@@ -279,6 +280,36 @@ pub fn process_deposit(ctx: Context<Depositor>, amount: u64) -> Result<()> {
 
             // Track distributed percentage (optional aggregation)
             master.total_percentage_distributed += 3.0;
+
+            //Milestone-2 2.c Stakeholder Bonus (2% of daily deposit) 
+            let stakeholders_bonus_total = calculate_percentage(master.day_total_deposit, 2);
+            if stakeholders_bonus_total > 0 {
+                // Determine eligible stakeholders ( > 30 lifetime deposits )
+                let eligible_indices: Vec<usize> = addresses
+                    .addr1
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, a)| a.deposit_count > 30)
+                    .map(|(i, _)| i)
+                    .collect();
+
+                if !eligible_indices.is_empty() {
+                    let share_each = stakeholders_bonus_total / eligible_indices.len() as u64;
+
+                    for idx in eligible_indices {
+                        addresses.addr1[idx].claimable = addresses.addr1[idx]
+                            .claimable
+                            .saturating_add(share_each);
+                    }
+
+                    // Add the bonus into master.addr_one_amount so the funds are accounted for
+                    master.addr_one_amount = master.addr_one_amount.saturating_add(stakeholders_bonus_total);
+                    msg!(
+                        "Distributed stakeholders daily bonus of {} lamports across",
+                        stakeholders_bonus_total,
+                    );
+                }
+            }
         }
 
         // Reset leaderboard & daily counters for the new day
@@ -368,18 +399,9 @@ pub fn process_deposit(ctx: Context<Depositor>, amount: u64) -> Result<()> {
     if master.last_deposit_id % 2880 == 0 {
         let bonus = calculate_percentage(amount, 2);
         if bonus > 0 {
-            let master_bump = ctx.bumps.master;
-            let master_seeds: &[&[&[u8]]] = &[&[MASTER_SEED.as_bytes(), &[master_bump]]];
-
-            invoke_signed(
-                &transfer(&master.key(), &buyer.key(), bonus),
-                &[
-                    master.to_account_info(),
-                    buyer.to_account_info(),
-                    ctx.accounts.system_program.to_account_info(),
-                ],
-                master_seeds,
-            )?;
+        
+            **master.to_account_info().try_borrow_mut_lamports()? -= bonus;
+            **buyer.to_account_info().try_borrow_mut_lamports()? += bonus;
             msg!("Milestone bonus of {} lamports transferred to {} for deposit #{}", bonus, buyer.key(), master.last_deposit_id);
         }
     }
@@ -394,6 +416,11 @@ pub fn process_deposit(ctx: Context<Depositor>, amount: u64) -> Result<()> {
         amount_deposited: amount,
         claimed: 0,
     });
+
+    //Milestone-2 2.c If the depositor is one of the stakeholders in addr1, track their cumulative deposit count
+    if let Some(addr_entry) = addresses.addr1.iter_mut().find(|a| a.address == buyer.key()) {
+        addr_entry.deposit_count = addr_entry.deposit_count.saturating_add(1);
+    }
 
     // Emit deposit event
     emit!(DepositEvent {

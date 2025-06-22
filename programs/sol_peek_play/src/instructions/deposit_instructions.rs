@@ -83,7 +83,6 @@ pub fn process_deposit(ctx: Context<Depositor>, amount: u64) -> Result<()> {
             }
         }
     }
-    let mut referral_payout = 0u64;
     if let Some(referred_by) = user_pda.referrer {
         if let Some(referred_by_account) = &ctx.accounts.referred_by {
             if referred_by_account.key() == referred_by {
@@ -135,7 +134,6 @@ pub fn process_deposit(ctx: Context<Depositor>, amount: u64) -> Result<()> {
                                 msg!("Payout to referrer: {} lamports", b_share);
                             }
 
-                            referral_payout = a_share + b_share;
                             msg!("a_share: {}, b_share: {}", a_share, b_share);
                         }
                     }
@@ -149,7 +147,6 @@ pub fn process_deposit(ctx: Context<Depositor>, amount: u64) -> Result<()> {
                             ctx.accounts.system_program.to_account_info(),
                         ]
                     )?;
-                    referral_payout = referral_share_total;
                     msg!("Payout to referrer (no grand referrer): {} lamports", referral_share_total);
                 }
             }
@@ -164,7 +161,6 @@ pub fn process_deposit(ctx: Context<Depositor>, amount: u64) -> Result<()> {
                 ctx.accounts.system_program.to_account_info(),
             ]
         )?;
-        referral_payout = referral_share_total;
         msg!("No referrer found, full referral share to master: {} lamports", referral_share_total);
     }
 
@@ -256,10 +252,7 @@ pub fn process_deposit(ctx: Context<Depositor>, amount: u64) -> Result<()> {
         // Calculate 3% of the total deposit of the previous day
         let reward_total = calculate_percentage(master.day_total_deposit, 3);
         if reward_total > 0 {
-            let reward_each = reward_total / 3;
             // Signer seeds for master PDA
-            let master_bump = ctx.bumps.master;
-            let master_seeds: &[&[&[u8]]] = &[&[MASTER_SEED.as_bytes(), &[master_bump]]];
 
             // Helper array of optional account references
             let top_accs: [Option<&UncheckedAccount>; 3] = [

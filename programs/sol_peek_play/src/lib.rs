@@ -23,7 +23,6 @@ use {constants::*, errors::*, instructions::*, state::*};
 pub mod events;
 mod utils;
 
-/// Program ID for the TSST Protocol
 declare_id!("EimAHLnE2V9sDYUbNV3bVxErZMciZLrcz5diQJptxP64");
 
 #[program]

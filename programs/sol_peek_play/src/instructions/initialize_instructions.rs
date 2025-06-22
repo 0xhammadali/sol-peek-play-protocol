@@ -1,6 +1,6 @@
 use anchor_lang::prelude::*;
 use std::str::FromStr;
-use crate::{ state::{ game_state, GameState }, CustomErrors, Decimal, Initialize, Master };
+use crate::{CustomErrors, Initialize, Master };
 
 pub fn process_initialize(ctx: Context<Initialize>, sol_all_time_high_price: i128) -> Result<()> {
     let addresses = &mut ctx.accounts.addresses;

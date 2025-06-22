@@ -41,7 +41,7 @@ pub struct Initialize<'info> {
 }
 
 #[derive(Accounts)]
-pub struct InitializeAddresses<'info> {
+pub struct InitializeStakeHoldersAddresses<'info> {
     #[account(
         mut,
         seeds = [MASTER_SEED.as_bytes()],

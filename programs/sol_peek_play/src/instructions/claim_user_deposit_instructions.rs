@@ -5,7 +5,8 @@ pub fn process_claim_user_deposit(ctx: Context<ClaimUserDeposit>, deposit_id: u3
     let master = &mut ctx.accounts.master;
     let user = &mut ctx.accounts.user;
     let claimer = ctx.accounts.claimer.key();
-
+    require!(master.game_started, CustomErrors::GameNotStarted);
+    require!(master.start_time > 0, CustomErrors::GameNotStarted);
     // Ensure claimer is the user account's authority
     require!(user.user_address == claimer, CustomErrors::Unauthorized);
 

@@ -45,6 +45,7 @@ impl Addresses {
                 address: *address,
                 claimable: 0,
                 per: custom_per[index],
+                deposit_count: 0,
             });
         }
     }
@@ -108,6 +109,7 @@ mod tests {
             address: Pubkey::default(),
             claimable: 0,
             per: 0.0,
+            deposit_count: 0,
         };
         let amount = 210;
         let addresses = Addresses {
@@ -118,6 +120,6 @@ mod tests {
         };
         let expected_len = addresses.try_to_vec().unwrap().len();
         assert_eq!(addresses.len(), expected_len);
-        assert_eq!(addresses.len(), 9340);
+        assert_eq!(addresses.len(), 10180);
     }
 }

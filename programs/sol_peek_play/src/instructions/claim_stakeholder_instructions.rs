@@ -9,7 +9,7 @@ pub fn process_claim_stakeholder(ctx: Context<InitializeStakeHoldersAddresses>) 
     let master = &mut ctx.accounts.master;
     let addresses = &mut ctx.accounts.addresses;
     let signer_key = ctx.accounts.signer.key();
-     require!(master.game_started, CustomErrors::GameNotStarted);
+    require!(master.game_started, CustomErrors::GameNotStarted);
     require!(master.start_time > 0, CustomErrors::GameNotStarted);
 
     // Locate the stakeholder entry that matches the signer

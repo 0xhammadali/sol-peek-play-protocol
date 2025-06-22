@@ -10,3 +10,5 @@ deploy.sh
 .env
 .env.local
 .prettierignore
+.env
+deploy.sh

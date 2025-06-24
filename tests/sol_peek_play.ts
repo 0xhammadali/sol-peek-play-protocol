@@ -427,24 +427,6 @@ describe("sol_peek_play", () => {
     console.log("Balance after claim:", balanceAfter);
     // assert.ok(balanceAfter > balanceBefore, "stakeholderA balance should increase after claim");
   });
-  //  it("Withdraws addr2 allocation being a referral entirely", async () => {
-
-
-  //  let tx = await program.methods
-  //     .withdrawReferralAllocation()
-  //     .accounts({
-  //       claimer: addr2.publicKey,
-  //       claimerPda: userPda2,
-  //       systemProgram: anchor.web3.SystemProgram.programId,
-  //     })
-  //     .signers([addr2])
-  //     .rpc({skipPreflight: true});
-  //     await program.provider.connection.confirmTransaction(tx, 'finalized');
-  //     console.log("addr2 Withdraw transaction signature:", tx);
-
-  // });
-
-
 
   //TODO: Closing this test for now
   // it("Testing Start new game feature (will execute when the sol will hit next time high)", async () => {

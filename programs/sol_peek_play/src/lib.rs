@@ -97,11 +97,6 @@ mod sol_peek_play {
         process_start_new_game(ctx, timer)
     }
 
-    pub fn withdraw_referral_allocation(
-        ctx: Context<WithdrawReferralAllocation>,
-    ) -> Result<()> {
-        process_withdraw_referral_allocation(ctx)
-    }
 }
 
 /// A simple decimal struct for handling fixed-point arithmetic.

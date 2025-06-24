@@ -33,6 +33,7 @@ pub fn process_initialize(ctx: Context<Initialize>, sol_all_time_high_price: i12
         deposit_amount: 10_000_000, // Initial deposit requirement
         total_deposited: 0, // Total deposits start at 0
         referral_amount: 0, // Initial referral pool amount
+        total_referral_deposited: 0,
         pot_amount: 0, // Initial pot amount
         addr_one_amount: 0, // Initial amount for addr1 pool
         owner: ctx.accounts.signer.key(), // Set owner to the signer of the transaction

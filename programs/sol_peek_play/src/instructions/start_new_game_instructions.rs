@@ -69,6 +69,9 @@ pub fn process_start_new_game(ctx: Context<StartNewGame>, timer: i64) -> Result<
 
     pending_amount += master.referral_amount;
 
+    // Include any unallocated referral contributions
+    master.total_referral_deposited = 0;
+
     transfer_lamports(
         &mut master.to_account_info(),
         &mut ctx.accounts.addr2.to_account_info(),
@@ -86,6 +89,7 @@ pub fn process_start_new_game(ctx: Context<StartNewGame>, timer: i64) -> Result<
     master.total_deposited = 0; // Reset total deposits
     master.pot_amount = 0; // Reset pot amount
     master.referral_amount = 0; // Reset referral amount
+    master.total_referral_deposited = 0; // Reset aggregated referral contributions
     master.addr_one_amount = 0; // Reset address one amount
     master.winner_announced = false; // Reset winner status
     master.gas_fee = 5000; // Default gas fee

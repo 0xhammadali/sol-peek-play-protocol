@@ -5,7 +5,7 @@ import * as fs from 'fs';
 import NodeWallet from "@coral-xyz/anchor/dist/cjs/nodewallet";
 import * as bs58 from 'bs58';
 import * as dotenv from 'dotenv';
-import { AddressLookupTableProgram, ComputeBudgetProgram, Keypair, LAMPORTS_PER_SOL, PublicKey, SystemProgram, TransactionInstruction, TransactionMessage, VersionedTransaction } from "@solana/web3.js";
+import {ComputeBudgetProgram} from "@solana/web3.js";
 import { assert } from 'chai';
 dotenv.config();
 
@@ -15,7 +15,7 @@ describe("sol_peek_play", () => {
 
   const provider = anchor.AnchorProvider.env();
   const idl = JSON.parse(fs.readFileSync('target/idl/sol_peek_play.json', 'utf-8'));
-  const programId = "7QtubBTEdC73TYZJRSPjmpf4ogzZuV4jKuWc4sT8JmdA";
+  const programId = "A8r8hzoPXAwoiSJJaLXgNs9XTGwdLTQmGZ7WNZyw4wGe";
   const program = new Program(idl, programId, provider) as Program<SolPeekPlay>;
 
   const secretKey2 = bs58.default.decode(process.env.PRIVATE_KEY1);
@@ -308,8 +308,8 @@ describe("sol_peek_play", () => {
   });
 
   it("Testing Claim feature for depositer 2", async () => {
-    let signerBalanceBefore = await provider.connection.getBalance(depositer2.publicKey);
-    console.log("Claimer balance before claim:", signerBalanceBefore);
+    let BalanceBefore = await provider.connection.getBalance(depositer2.publicKey);
+    console.log("Claimer balance before claim:", BalanceBefore);
     const tx = await program.methods.claimUserDeposit()
       .accounts({
         master: masterPda,
@@ -318,13 +318,22 @@ describe("sol_peek_play", () => {
       }).signers([depositer2]).rpc({ skipPreflight: true });
     await program.provider.connection.confirmTransaction(tx, 'finalized');
     console.log("Transaction signature for claim:", tx);
-    let signerBalanceAfter = await provider.connection.getBalance(depositer2.publicKey);
-    console.log("Claimer balance after claim:", signerBalanceAfter);
+    let BalanceAfter = await provider.connection.getBalance(depositer2.publicKey);
+    console.log("Claimer balance after claim:", BalanceAfter);
   });
 
   it("Depositer 4 just depositing 0.4 sol to check the top depositors", async () => {
-    const masterData = await program.account.master.fetch(masterPda);
-    masterData.topDepositors.map((item) => console.log(item.toBase58()))
+    console.log("Top depositors before deposit:")
+    const masterDataBefore = await program.account.master.fetch(masterPda);
+    masterDataBefore.topDepositors.map((item) => console.log(item.toBase58()))
+    const topDepositors = masterDataBefore.topDepositors.map((pk) =>
+      pk.equals(anchor.web3.PublicKey.default) ? signer.publicKey : pk
+    );
+    
+    // Pad to ensure 3 entries
+    while (topDepositors.length < 3) {
+      topDepositors.push(signer.publicKey); // use dummy signer if not enough
+    }
     const depositAmount = new anchor.BN(400_000_000); // 10000000 lamports
 
     const tx = await program.methods
@@ -339,9 +348,9 @@ describe("sol_peek_play", () => {
         addr2: PrimaryStakeHolderA.publicKey,
         addr3: PrimaryStakeHolderB.publicKey,
         addr4: PrimaryStakeHolderC.publicKey,
-        topDepositor0: signer.publicKey,
-        topDepositor1: PrimaryStakeHolderA.publicKey,
-        topDepositor2: PrimaryStakeHolderB.publicKey,
+        topDepositor0: topDepositors[0],
+        topDepositor1: topDepositors[1],
+        topDepositor2: topDepositors[2],
         buyer: depositer4.publicKey,
         systemProgram: anchor.web3.SystemProgram.programId,
       }).signers([depositer4]).rpc({ skipPreflight: true });
@@ -349,6 +358,7 @@ describe("sol_peek_play", () => {
     await program.provider.connection.confirmTransaction(tx, 'finalized');
 
     console.log("Depositor 4 Deposit transaction signature:", tx);
+    ///Hint: To find updated top depositors,warp slot to 9000 more and then hit the deposit() with higher sol than the previous one.
 
   });
 
@@ -399,8 +409,6 @@ describe("sol_peek_play", () => {
     await program.provider.connection.confirmTransaction(tx2, 'finalized');
     console.log("Transaction signature for Deposit:", tx2);
 
-    const addressesAcct2 = await program.account.addresses.fetch(addressesPda);
-    // assert.equal(addressesAcct.addr1.length, 2, "addr1 should contain 2 stakeholders");
 
     const balanceBefore = await provider.connection.getBalance(stakeholderA.publicKey);
     console.log("Balance before claim:", balanceBefore);
@@ -425,7 +433,6 @@ describe("sol_peek_play", () => {
 
     const balanceAfter = await provider.connection.getBalance(stakeholderA.publicKey);
     console.log("Balance after claim:", balanceAfter);
-    // assert.ok(balanceAfter > balanceBefore, "stakeholderA balance should increase after claim");
   });
 
   //TODO: Closing this test for now

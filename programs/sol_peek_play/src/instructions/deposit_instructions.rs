@@ -51,109 +51,19 @@ pub fn process_deposit(ctx: Context<Depositor>, amount: u64) -> Result<()> {
     let wallet_3_amount = calculate_percentage(amount, 9);
     let stakeholders_amount = calculate_percentage(amount, 9);
     let referral_share_total = calculate_percentage(amount, 48);
+    msg!("User depositing Amount: {}",amount);
+    msg!("pot_amount: {}",pot_amount);
+    msg!("wallet_1_amount: {}",wallet_1_amount);
+    msg!("wallet_2_amount: {}",wallet_2_amount);
+    msg!("wallet_3_amount: {}",wallet_3_amount);
+    msg!("stakeholders_amount: {}",stakeholders_amount);
+    msg!("referral_share_total: {}",referral_share_total);
 
     // Mutable reference to the current user_pda account
     let user_pda = &mut ctx.accounts.user_pda;
 
-    // Track actual referral payout
 
-    // ===================== Referral Logic =======================
-    // Case 1: User A deposits — no referral
-    // Case 2: User B referred by A — full 48% to A
-    // Case 3: User C referred by B (who was referred by A) — (2*A + B)/2
-    // Set referrer if not already set, and referred_by account is passed
-    if user_pda.referrer.is_none() {
-        if let Some(ref_by) = &ctx.accounts.referred_by {
-            user_pda.referrer = Some(ref_by.key());
-            msg!("Setting user_pda.referrer to {}", ref_by.key());
-            //Check: Ensure user_pda is not referring themselves
-            if user_pda.key() == ref_by.key() {
-                return Err(CustomErrors::InvalidReferrer.into());
-            }
-        }
-    }
-    if let Some(referred_by_account) = &mut ctx.accounts.referred_by {
-        if referred_by_account.referrer.is_none() {
-            if let Some(grand_ref_acc) = &ctx.accounts.referred_by_referrer {
-                referred_by_account.referrer = Some(grand_ref_acc.key());
-                msg!("Setting referred_by_account.referrer to {}", grand_ref_acc.key());
-                //Check: Ensure user_pda is not referring themselves
-                if user_pda.key() == grand_ref_acc.key() {
-                    return Err(CustomErrors::InvalidReferrer.into());
-                }
-            }
-        }
-    }
-    if let Some(referred_by) = user_pda.referrer {
-        if let Some(referred_by_account) = &ctx.accounts.referred_by {
-            if referred_by_account.key() == referred_by {
-                let mut a_share = 0u64;
-                let mut b_share = 0u64;
-
-                if let Some(grand_referrer) = referred_by_account.referrer {
-                    if let Some(grand_referrer_account) = &ctx.accounts.referred_by_referrer {
-                        if grand_referrer_account.key() == grand_referrer {
-                            let a_weight = grand_referrer_account.total_deposited;
-                            let b_weight = referred_by_account.total_deposited;
-                            let total_weight = a_weight + b_weight;
-
-                            if total_weight > 0 {
-                                a_share = referral_share_total
-                                    .checked_mul(a_weight)
-                                    .unwrap_or(0)
-                                    .checked_div(total_weight)
-                                    .unwrap_or(0);
-                                b_share = referral_share_total.saturating_sub(a_share);
-                            } else {
-                                // fallback: 100% to B
-                                b_share = referral_share_total;
-                            }
-
-                            // Payout to A (grand referrer)
-                            if a_share > 0 {
-                                invoke(
-                                    &transfer(&buyer.key(), &grand_referrer_account.key(), a_share),
-                                    &[
-                                        buyer.to_account_info(),
-                                        grand_referrer_account.to_account_info(),
-                                        ctx.accounts.system_program.to_account_info(),
-                                    ]
-                                )?;
-                                msg!("Payout to grand referrer: {} lamports", a_share);
-                            }
-
-                            // Payout to B (referrer)
-                            if b_share > 0 {
-                                invoke(
-                                    &transfer(&buyer.key(), &referred_by_account.key(), b_share),
-                                    &[
-                                        buyer.to_account_info(),
-                                        referred_by_account.to_account_info(),
-                                        ctx.accounts.system_program.to_account_info(),
-                                    ]
-                                )?;
-                                msg!("Payout to referrer: {} lamports", b_share);
-                            }
-
-                            msg!("a_share: {}, b_share: {}", a_share, b_share);
-                        }
-                    }
-                } else {
-                    // Only B is present → full 48% to B
-                    invoke(
-                        &transfer(&buyer.key(), &referred_by_account.key(), referral_share_total),
-                        &[
-                            buyer.to_account_info(),
-                            referred_by_account.to_account_info(),
-                            ctx.accounts.system_program.to_account_info(),
-                        ]
-                    )?;
-                    msg!("Payout to referrer (no grand referrer): {} lamports", referral_share_total);
-                }
-            }
-        }
-    } else {
-        // No referrer at all → full 48% goes to master
+    // No referrer at all → full 48% goes to master
         invoke(
             &transfer(&buyer.key(), &master.key(), referral_share_total),
             &[
@@ -162,16 +72,10 @@ pub fn process_deposit(ctx: Context<Depositor>, amount: u64) -> Result<()> {
                 ctx.accounts.system_program.to_account_info(),
             ]
         )?;
-        msg!("No referrer found, full referral share to master: {} lamports", referral_share_total);
-    }
 
     // Transfer remaining amounts to master (excluding referral payout)
     let master_remaining_share = pot_amount + stakeholders_amount;
 
-    msg!(
-        " Master Allocation -> pot_amount + referrals_wallet_amount + stakeholders_amount {}",
-        pot_amount + referral_share_total + stakeholders_amount
-    );
     invoke(
         &transfer(&buyer.key(), &master.key(), master_remaining_share),
         &[
@@ -183,6 +87,9 @@ pub fn process_deposit(ctx: Context<Depositor>, amount: u64) -> Result<()> {
 
     master.pot_amount += pot_amount;
     master.referral_amount += referral_share_total;
+    master.total_referral_deposited = master
+        .total_referral_deposited
+        .saturating_add(referral_share_total);
     master.addr_one_amount += stakeholders_amount;
 
     invoke(

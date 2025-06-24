@@ -69,17 +69,6 @@ mod sol_peek_play {
     pub fn deposit(ctx: Context<Depositor>, amount: u64) -> Result<()> {
         process_deposit(ctx, amount)
     }
-
-    /// Processes a referral claim with the specified amount and deposit ID
-    /// 
-    /// # Arguments
-    /// * `ctx` - Context containing the accounts needed for referral claim
-    /// * `amount` - Amount to be claimed
-    /// * `deposit_id` - ID of the associated deposit
-    pub fn claim_referral(ctx: Context<ClaimReferral>, amount: u64, deposit_id: u32) -> Result<()> {
-        process_claim_referral(ctx, amount, deposit_id)
-    }
-
     /// user Claim sol in terms of  deposit
     pub fn claim_user_deposit(ctx: Context<ClaimUserDeposit>) -> Result<()> {
         process_claim_user_deposit(ctx)

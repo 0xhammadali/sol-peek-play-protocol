@@ -3,7 +3,6 @@
 //! This module contains all instruction processing logic for the program,
 //! including deposit, claim, fund pot, initialization, and game logic.
 
-pub mod claim_referral_instructions;
 pub mod deposit_instructions;
 pub mod fund_pot_instructions;
 pub mod initialize_stakeholders_addresses_instructions;
@@ -14,7 +13,6 @@ pub mod claim_user_deposit_instructions;
 pub mod withdraw_referral_allocation_instructions;
 pub mod claim_stakeholder_instructions;
 
-pub use claim_referral_instructions::*;
 pub use deposit_instructions::*;
 pub use fund_pot_instructions::*;
 pub use initialize_stakeholders_addresses_instructions::*;

@@ -23,7 +23,7 @@ use {constants::*, errors::*, instructions::*, state::*};
 pub mod events;
 mod utils;
 
-declare_id!("BbPjzr1dvUJW7KwScRVVbCjYLEuV5wnGauR6d2pEMHbJ");
+declare_id!("7QtubBTEdC73TYZJRSPjmpf4ogzZuV4jKuWc4sT8JmdA");
 
 #[program]
 mod sol_peek_play {
@@ -81,8 +81,8 @@ mod sol_peek_play {
     }
 
     /// user Claim sol in terms of  deposit
-    pub fn claim_user_deposit(ctx: Context<ClaimUserDeposit>, deposit_id: u32) -> Result<()> {
-        process_claim_user_deposit(ctx, deposit_id)
+    pub fn claim_user_deposit(ctx: Context<ClaimUserDeposit>) -> Result<()> {
+        process_claim_user_deposit(ctx)
     }
     ///  Allows Stakeholder marked 147 to claim their Allocated amount
     pub fn claim_address_allocation(

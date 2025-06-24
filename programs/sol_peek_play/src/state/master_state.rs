@@ -11,6 +11,7 @@ pub struct Master {
     pub deposit_amount: u64,
     pub total_deposited: u64,
     pub referral_amount: u64,
+    pub total_referral_deposited: u64,
     pub pot_amount: u64,
     pub addr_one_amount: u64,
     pub owner: Pubkey,
@@ -27,7 +28,25 @@ pub struct Master {
 }
 
 impl Master {
-    pub const LEN: usize = 8 + 8 + 8 + 4 + 8 + 8 + 8 + 8 + 8 + 32 + 32 + 1 + 1 + 8 + 4 + 8 + 8 + (32 * 3) + (8 * 3) + (4 * 3);
+    // Account discriminator (8) + field sizes
+    pub const LEN: usize = 8  // discriminator
+        + 8 + 8 + 8          // end_sec, start_sec, start_time
+        + 4                  // last_deposit_id
+        + 8                  // deposit_amount
+        + 8                  // total_deposited
+        + 8                  // referral_amount
+        + 8                  // total_referral_deposited (NEW)
+        + 8                  // pot_amount
+        + 8                  // addr_one_amount
+        + 32 + 32            // owner, last_depositor
+        + 1 + 1              // winner_announced, game_started
+        + 8                  // gas_fee
+        + 4                  // total_percentage_distributed
+        + 8                  // current_day
+        + 8                  // day_total_deposit
+        + (32 * 3)           // top_depositors
+        + (8 * 3)            // top_depositor_amounts
+        + (4 * 3);           // top_depositor_counts
 }
 
 #[account]
@@ -75,6 +94,7 @@ mod tests {
             deposit_amount: 0,
             total_deposited: 0,
             referral_amount: 0,
+            total_referral_deposited: 0,
             pot_amount: 0,
             addr_one_amount: 0,
             owner: Pubkey::default(),

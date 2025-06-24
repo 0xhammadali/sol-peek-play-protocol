@@ -27,5 +27,4 @@ pub struct ReferralClaimEvent {
 pub struct UserDepositClaimEvent {
     pub claimer: Pubkey,
     pub amount: u64,
-    pub deposit_id: u32,
 }

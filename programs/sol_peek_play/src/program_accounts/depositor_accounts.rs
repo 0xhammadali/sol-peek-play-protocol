@@ -21,13 +21,6 @@ pub struct Depositor<'info> {
         bump,
     )]
     pub user_pda: Account<'info, User>,
-    /// CHECK: Optional, validate manually in handler
-    #[account(mut)]
-    pub referred_by: Option<Account<'info, User>>,
-
-    /// CHECK: Optional, validate manually in handler
-    #[account(mut)]
-    pub referred_by_referrer: Option<Account<'info, User>>,
 
     #[account(
         mut,

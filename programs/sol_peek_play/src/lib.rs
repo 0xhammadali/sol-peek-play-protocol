@@ -23,7 +23,7 @@ use {constants::*, errors::*, instructions::*, state::*};
 pub mod events;
 mod utils;
 
-declare_id!("A8r8hzoPXAwoiSJJaLXgNs9XTGwdLTQmGZ7WNZyw4wGe");
+declare_id!("8sQ5cE96XH179YxdGn7DrkEbqJYETHHfz8FApowWUCvY");
 
 #[program]
 mod sol_peek_play {
@@ -74,7 +74,7 @@ mod sol_peek_play {
         process_claim_user_deposit(ctx)
     }
     ///  Allows Stakeholder marked 147 to claim their Allocated amount
-    pub fn claim_address_allocation(
+    pub fn claim_stakeholder_allocation(
         ctx: Context<InitializeStakeHoldersAddresses>,
     ) -> Result<()> {
         process_claim_stakeholder(ctx)

@@ -9,8 +9,9 @@ pub fn process_claim_stakeholder(ctx: Context<InitializeStakeHoldersAddresses>) 
     let master = &mut ctx.accounts.master;
     let addresses = &mut ctx.accounts.addresses;
     let signer_key = ctx.accounts.signer.key();
-    require!(master.game_started, CustomErrors::GameNotStarted);
-    require!(master.start_time > 0, CustomErrors::GameNotStarted);
+    //TODO: Uncomment this for production ready code.
+    // require!(master.game_started, CustomErrors::GameNotStarted);
+    // require!(master.start_time > 0, CustomErrors::GameNotStarted);
 
     // Locate the stakeholder entry that matches the signer
     let addr_entry = addresses.addr1.iter_mut().find(|entry| entry.address == signer_key);
@@ -20,6 +21,7 @@ pub fn process_claim_stakeholder(ctx: Context<InitializeStakeHoldersAddresses>) 
             require!(entry.claimable > 0, CustomErrors::ZeroClaim);
 
             let amount = entry.claimable;
+            msg!("Stakeholder amount to claim {}", amount);
             entry.claimable = 0; // clear before transfer to avoid double-spend
 
             // bookkeeping on master

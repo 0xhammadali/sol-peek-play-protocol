@@ -1,6 +1,6 @@
 use anchor_lang::prelude::*;
 
-use crate::{CustomErrors, InitializeStakeHoldersAddresses};
+use crate::{CustomErrors, InitializeStakeHoldersAddresses, utils::calculate_percentage};
 
 pub fn process_initialize_stakeholders_addresses(
     ctx: Context<InitializeStakeHoldersAddresses>,
@@ -36,6 +36,18 @@ pub fn process_initialize_stakeholders_addresses(
 
     // Populate the addresses in addr1
     addresses.populate_addresses(&custom_addresses, &custom_per);
+
+    // Allocate any previously accumulated stakeholders pool to the new addresses so
+    // they can immediately claim their share that was collected **before** the
+    // stakeholders list was initialized.
+    if master.addr_one_amount > 0 {
+        let pool = master.addr_one_amount;
+        for entry in addresses.addr1.iter_mut() {
+            // Each entry receives its percentage share of the current pool.
+            let share = calculate_percentage(pool, entry.per as u64);
+            entry.claimable = entry.claimable.saturating_add(share);
+        }
+    }
 
     msg!("Addresses set for wallet 1"); // Message will show up in the tx logs
 

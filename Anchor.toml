@@ -5,7 +5,7 @@ seeds = false
 skip-lint = false
 
 [programs.devnet]
-sol_peek_play = "8sQ5cE96XH179YxdGn7DrkEbqJYETHHfz8FApowWUCvY"
+sol_peek_play = "6z5XKxvQ1PM7U6DcAFKmKnoqpUTZaWhdMJuE6hWHM2B5"
 
 [registry]
 url = "https://api.apr.dev"

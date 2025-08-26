@@ -23,7 +23,7 @@ use {constants::*, errors::*, instructions::*, state::*};
 pub mod events;
 mod utils;
 
-declare_id!("8sQ5cE96XH179YxdGn7DrkEbqJYETHHfz8FApowWUCvY");
+declare_id!("6z5XKxvQ1PM7U6DcAFKmKnoqpUTZaWhdMJuE6hWHM2B5");
 
 #[program]
 mod sol_peek_play {

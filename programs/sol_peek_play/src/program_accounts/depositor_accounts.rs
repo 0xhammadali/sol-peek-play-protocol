@@ -1,4 +1,5 @@
-use crate::{Addresses, Master, User, ADDRESSES_SEED, MASTER_SEED, USER_SEED};
+use crate::{Addresses, Master, User, ADDRESSES_SEED, MASTER_SEED, USER_SEED, GAME_STATE_SEED};
+use crate::state::GameState;
 use anchor_lang::prelude::*;
 
 #[derive(Accounts)]
@@ -9,6 +10,13 @@ pub struct Depositor<'info> {
         bump,
     )]
     pub master: Account<'info, Master>,
+
+    #[account(
+        mut,
+        seeds = [GAME_STATE_SEED.as_bytes()],
+        bump,
+    )]
+    pub game_state: Account<'info, GameState>,
 
     #[account(
         init_if_needed,
@@ -53,6 +61,10 @@ pub struct Depositor<'info> {
     /// CHECK: Optional top depositor
     #[account(mut)]
     pub top_depositor_2: Option<UncheckedAccount<'info>>,
+    /// CHECK: This is the Chainlink SOL/USD price feed account
+    pub feed_account: AccountInfo<'info>,
+    /// CHECK: This is the Chainlink program
+    pub chainlink_program: AccountInfo<'info>,
     #[account(mut)]
     pub buyer: Signer<'info>,
     pub system_program: Program<'info, System>,

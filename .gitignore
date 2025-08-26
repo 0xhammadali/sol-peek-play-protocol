@@ -12,3 +12,4 @@ deploy.sh
 .prettierignore
 .env
 deploy.sh
+tests/sol_peek_play_devnet.ts

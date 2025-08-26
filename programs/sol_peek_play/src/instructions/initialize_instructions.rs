@@ -28,7 +28,7 @@ pub fn process_initialize(ctx: Context<Initialize>, sol_all_time_high_price: i12
     let master_inner = Master {
         end_sec: 86400, // End time interval: 24 hours
         start_sec: 600, // Start time interval: 2 minutes
-        start_time: 0, // Game start time (not yet started)
+        start_time: Clock::get()?.unix_timestamp, // Game start time (not yet started)
         last_deposit_id: 0, // Initial deposit ID
         deposit_amount: 10_000_000, // Initial deposit requirement
         total_deposited: 0, // Total deposits start at 0
@@ -39,7 +39,7 @@ pub fn process_initialize(ctx: Context<Initialize>, sol_all_time_high_price: i12
         owner: ctx.accounts.signer.key(), // Set owner to the signer of the transaction
         last_depositor: Pubkey::default(), // No depositor at initialization
         winner_announced: false, // Winner not announced at start
-        game_started: false, // FIXME: Game not started yet
+        game_started: true, // FIXME: Game not started yet
         gas_fee: 5000, // Initial gas fee
         total_percentage_distributed: 0.0, // Total distributed percentage
         //Setting the top 3 depositer logic  only if the game started

@@ -77,13 +77,13 @@ pub fn process_start_new_game(ctx: Context<StartNewGame>, timer: i64) -> Result<
         &mut ctx.accounts.addr2.to_account_info(),
         pending_amount
     )?;
-
+    let clock = Clock::get()?;
     // Reset the game state
     master.end_sec = 86400; // Reset end time to 24 hours
     master.start_sec = timer; // Reset start interval
     //FIXME: Set game started to true
     master.game_started = true; // Set game as started
-    master.start_time = 0; // Set start time to now
+    master.start_time = clock.unix_timestamp; // Set start time to now
     master.last_deposit_id = 0; // Reset deposit ID
     master.deposit_amount = 10_000_000; // Reset deposit amount
     master.total_deposited = 0; // Reset total deposits

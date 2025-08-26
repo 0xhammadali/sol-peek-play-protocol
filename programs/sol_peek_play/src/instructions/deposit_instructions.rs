@@ -2,14 +2,30 @@ use anchor_lang::{
     prelude::*,
     solana_program::{ clock::Clock, program::invoke, system_instruction::transfer },
 };
+use chainlink_solana as chainlink;
 
-use crate::{ events::DepositEvent, utils::calculate_percentage, CustomErrors, Depositor, UserData };
+use crate::{
+    events::DepositEvent,
+    utils::calculate_percentage,
+    CustomErrors,
+    Depositor,
+    UserData,
+    GAME_STATE_SEED,
+    MASTER_SEED,
+    state::{ Master, GameState }
+};
+use crate::Decimal;
+
+
 ///@Notice: Allow users to deposit regardless of whether the game started or not.
 ///@dev: But donot set the start time unless game_started is true.
 ///@Notice: Allow Stakeholders to deposit and increase their deposit count to 30+ and receive daily 2% in claim_stakeholder_instruction.rs.
 pub fn process_deposit(ctx: Context<Depositor>, amount: u64) -> Result<()> {
     let master = &mut ctx.accounts.master;
+    let game_state = &mut ctx.accounts.game_state;
     let addresses = &mut ctx.accounts.addresses;
+    let feed_account_info = ctx.accounts.feed_account.clone();
+    let chainlink_program_info = ctx.accounts.chainlink_program.clone();
 
     let addr2 = &mut ctx.accounts.addr2;
     let addr3 = &mut ctx.accounts.addr3;
@@ -131,18 +147,42 @@ pub fn process_deposit(ctx: Context<Depositor>, amount: u64) -> Result<()> {
     //FIXME: Rounded this logic if the game started, the timer logic wont run
     if master.game_started {
         let time_elapsed = clock.unix_timestamp - master.start_time;
+        msg!("Time elapsed: {}", time_elapsed);
 
         if time_elapsed > master.start_sec {
+            msg!("Counter ended - time_elapsed > start_sec");
             return err!(CustomErrors::CounterEnded);
         }
 
         let end_time = master.start_time + master.start_sec;
         let time_to_end = end_time.checked_sub(clock.unix_timestamp).unwrap_or(0);
         let increment = master.end_sec.checked_sub(time_to_end).unwrap_or(0).min(30);
+        msg!("Time to end: {}", time_to_end);
+        
+        let round = chainlink::latest_round_data(
+            chainlink_program_info.clone(),
+            feed_account_info.clone()
+        )?;
+        let decimals = chainlink::decimals(chainlink_program_info, feed_account_info)?;
+        msg!("Decimals: {}", decimals);
+        msg!("Latest price: {}", round.answer);
+        let price = round.answer;
+        let current_price = Decimal::new(price, decimals.into());
+        msg!("Chainlink price (decimal): {}", current_price.to_i128());
+        msg!("game_state.last_sol_high  {}", game_state.last_sol_high);
 
-        if time_to_end < master.end_sec {
-            master.start_sec += increment;
+        // Check if current price is higher than previous high
+        if current_price.to_i128() > game_state.last_sol_high {
+            msg!("New SOL high! Checking if increment needed");
+            // Only increment if time_to_end < end_sec (original logic)
+            if time_to_end < master.end_sec {
+                msg!("Incrementing timer by {} seconds", increment);
+                master.start_sec = master.start_sec.checked_add(increment).unwrap_or(master.start_sec);
+            }
+            // Update the high price
+            game_state.last_sol_high = current_price.to_i128();
         }
+        msg!("Current start_sec: {}", master.start_sec);
     }
 
     // --------------------- Daily Leaderboard & Milestone Logic ---------------------
